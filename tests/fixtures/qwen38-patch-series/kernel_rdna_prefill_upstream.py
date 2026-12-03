@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
-# Excerpt from upstream c4f2bb4abbdbad9ed5b0a71acd0bd585056eeab8.
+# Excerpt from upstream 8a60de0605eaf0490a0784d47d29b3ae37cc8a1d.
 from __future__ import annotations
 
 class KernelConfig:
@@ -8,8 +8,8 @@ class KernelConfig:
         default=None, min_length=1
     )
     """Backend overrides keyed by linear quantization scheme. Overrides take
-    precedence over ``linear_backend``; for example,
-    ``{"nvfp4_w4a16": "humming"}``."""
+    precedence over `linear_backend`; for example,
+    `{"nvfp4_w4a16": "humming"}`."""
 
     rdna_hybrid_w4a16_prefill_dequant: RDNAHybridW4A16PrefillDequantMode = "disable"
     """Cache a dense dequantized copy of each weight for the RDNA hybrid W4A16
@@ -27,11 +27,23 @@ class KernelConfig:
       the budget
     """
 
+    b12x_moe_uncompressed_scales: bool = False
+    """Decode `csf`-compressed NVFP4 MoE block scales at load. By default the
+    B12X MoE backend keeps them compressed on the GPU and expands the routed
+    experts' scales on each call, which saves memory (2.57 GiB on
+    Qwen3.8-Flash-Next-FP4-Local) at some latency at higher batch sizes."""
+
     @field_validator("moe_backend", mode="before")
     @classmethod
     def _normalize_moe_backend(cls, value: Any) -> Any:
         if isinstance(value, str):
             return value.lower().replace("-", "_")
+        return value
+
+    @field_validator("moe_backend")
+    @classmethod
+    def _validate_moe_backend(cls, value: str) -> str:
+        validate_moe_backend(value)
         return value
 
     @field_validator("linear_backend", mode="before")
